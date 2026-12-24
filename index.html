@@ -1,20 +1,15 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Elara Christmas</title><style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#080710;color:#ffe4ef}body{font-family:Georgia,"Microsoft YaHei",serif;overflow:hidden}#mobile{height:100%;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 48%,#382038,#100c19 55%,#06060e 90%);padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}h1{font-size:clamp(27px,8vw,52px);font-weight:400;font-style:italic;margin:0;color:#ffd4e5;text-shadow:0 0 18px #ea70a9}#view{position:relative;width:100%;height:66%;max-height:620px;touch-action:none}canvas{position:absolute;inset:0;width:100%;height:100%}p{text-align:center;line-height:1.7;margin:4px 0;font-size:clamp(14px,4vw,20px)}small{opacity:.65;font-size:12px}#desktop{display:none;width:100%;height:100%;border:0}</style></head><body><main id="mobile"><h1>Merry Christmas</h1><div id="view" aria-label="可拖动旋转的立体圣诞树"><canvas id="gl"></canvas><canvas id="flat" hidden></canvas></div><p>愿这个冬天，快乐与温暖常伴你<br>圣诞快乐 · Elara</p><small>拖动圣诞树可以旋转</small></main><iframe id="desktop" title="Merry Christmas" allow="autoplay; fullscreen"></iframe><script>
-(function(){
-if(!matchMedia('(max-width: 850px), (pointer: coarse)').matches){let f=document.getElementById('desktop');f.src='./noel-christmas%20(1).html';f.style.display='block';document.getElementById('mobile').style.display='none';return}
-let seed=1482;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
-let pts=[];function add(x,y,z,r,g,b,s){pts.push(x,y,z,r,g,b,s)}
-for(let i=0;i<10500;i++){let h=rand(),a=rand()*Math.PI*2,level=Math.floor(h*7),tier=1-(h*7%1),rad=(1-h)*(.68+.26*tier)*Math.sqrt(rand());let y=-.92+1.72*h;let bright=.45+rand()*.55;add(rad*Math.cos(a),y,rad*Math.sin(a),.96*bright,.33*bright,.66*bright,1.2+rand()*2.3)}
-for(let i=0;i<2100;i++){let t=i/2100,a=t*Math.PI*2*4.4,rad=.045+.85*(1-t);add(rad*Math.cos(a),-.87+1.67*t,rad*Math.sin(a),1,.71,.37,2+rand()*2.8)}
-for(let i=0;i<180;i++){let h=rand()*.92,a=rand()*6.283,rad=(1-h)*.92;add(rad*Math.cos(a),-.90+h*1.7,rad*Math.sin(a),1,.72+rand()*.25,.65+rand()*.3,4+rand()*5)}
-for(let i=0;i<900;i++){let a=rand()*6.283,edge=Math.floor(a/(Math.PI/5)),u=a/(Math.PI/5)-edge,ra=edge%2?.065:.16,rb=edge%2?.16:.065;let x=(1-u)*ra*Math.sin(edge*Math.PI/5)+u*rb*Math.sin((edge+1)*Math.PI/5),y=(1-u)*ra*Math.cos(edge*Math.PI/5)+u*rb*Math.cos((edge+1)*Math.PI/5);let k=Math.sqrt(rand());add(x*k,.94+y*k,(rand()-.5)*.045,1,.84,.46,2+rand()*3)}
-for(let i=0;i<250;i++){let a=rand()*6.283,r=rand()*.75;add(Math.cos(a)*r,-.98+rand()*.035,Math.sin(a)*r,1,.54,.76,1+rand()*2)}
-let canvas=document.getElementById('gl'),flat=document.getElementById('flat'),view=document.getElementById('view'),gl=null,program,ctx,loc,buf;let data=new Float32Array(pts);
-try{gl=canvas.getContext('webgl',{alpha:true,antialias:false,preserveDrawingBuffer:false});if(!gl)throw Error('no webgl');function shader(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error('shader');return sh}
-let vs=shader(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec3 c;attribute float s;uniform float angle;uniform float aspect;uniform float ratio;varying vec3 color;void main(){float co=cos(angle),si=sin(angle);float x=p.x*co-p.z*si;float z=p.x*si+p.z*co;float y=p.y+z*.14;float f=3.6/(3.6-z);float scale=min(.80,.86*aspect);gl_Position=vec4(x*f*scale/aspect,y*f*scale,0.,1.);gl_PointSize=clamp(s*f*ratio,1.,22.);color=c;}');
-let fs=shader(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 color;void main(){float d=length(gl_PointCoord-vec2(.5))*2.;if(d>1.)discard;float a=pow(1.-d,1.6);gl_FragColor=vec4(color,a);}');program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('link');gl.useProgram(program);buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);for(let item of [['p',3,0],['c',3,12],['s',1,24]]){let a=gl.getAttribLocation(program,item[0]);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,item[1],gl.FLOAT,false,28,item[2])}loc=['angle','aspect','ratio'].map(n=>gl.getUniformLocation(program,n));gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.clearColor(0,0,0,0)
-}catch(e){gl=null;canvas.style.display='none';flat.hidden=false;ctx=flat.getContext('2d')}
-let w=1,h=1,dpr=1,angle=.3,velocity=.0028,drag=false,last=0;function resize(){let r=view.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);dpr=Math.min(devicePixelRatio||1,1.5);for(let c of [canvas,flat]){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}if(gl)gl.viewport(0,0,canvas.width,canvas.height)}new ResizeObserver(resize).observe(view);resize();
-view.addEventListener('pointerdown',e=>{drag=true;last=e.clientX;velocity=0;view.setPointerCapture(e.pointerId)});view.addEventListener('pointermove',e=>{if(drag){let dx=e.clientX-last;angle+=dx*.012;velocity=dx*.001;last=e.clientX}});for(let ev of ['pointerup','pointercancel'])view.addEventListener(ev,()=>{drag=false;velocity=.0028});
-let reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;function draw(){if(!drag&&!reduce)angle+=velocity;if(gl){gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(loc[0],angle);gl.uniform1f(loc[1],w/h);gl.uniform1f(loc[2],dpr);gl.drawArrays(gl.POINTS,0,data.length/7)}else if(ctx){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);let co=Math.cos(angle),si=Math.sin(angle),sc=Math.min(.8,.86*w/h)*h/2;ctx.globalCompositeOperation='lighter';for(let i=0;i<data.length;i+=28){let x=data[i]*co-data[i+2]*si,z=data[i]*si+data[i+2]*co,f=3.6/(3.6-z),px=w/2+x*f*sc,py=h/2-(data[i+1]+z*.14)*f*sc;ctx.fillStyle='rgba('+Math.round(data[i+3]*255)+','+Math.round(data[i+4]*255)+','+Math.round(data[i+5]*255)+',.7)';ctx.beginPath();ctx.arc(px,py,data[i+6]*f*.42,0,Math.PI*2);ctx.fill()}}requestAnimationFrame(draw)}draw();canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;canvas.style.display='none';flat.hidden=false;ctx=flat.getContext('2d')});
-})();</script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Elara Christmas</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #07070c; }
+    iframe { display: block; width: 100%; height: 100%; border: 0; }
+  </style>
+</head>
+<body>
+  <iframe title="Merry Christmas" src="./noel-christmas%20(1).html" allow="autoplay; fullscreen"></iframe>
+</body>
+</html>
